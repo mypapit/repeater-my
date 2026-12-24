@@ -23,6 +23,7 @@ class HeardReportsTest {
         notes = "",
     )
     private val uhf = vhf.copy(id = 2, band = "70cm", downlinkMhz = 439.6)
+    private val dmr = vhf.copy(id = 3, mode = "DMR")
 
     @Test
     fun `a mark survives a list refresh, stays on one machine, and can be undone`() = runBlocking {
@@ -32,6 +33,7 @@ class HeardReportsTest {
         val refreshed = vhf.copy(id = 99)
         assertEquals(1_000L, reports.heardAt.first()[HeardReports.key(refreshed)])
         assertEquals(null, reports.heardAt.first()[HeardReports.key(uhf)])
+        assertEquals(null, reports.heardAt.first()[HeardReports.key(dmr)])
 
         reports.mark(vhf, 2_000L)
         assertEquals(mapOf(HeardReports.key(vhf) to 2_000L), reports.heardAt.first())

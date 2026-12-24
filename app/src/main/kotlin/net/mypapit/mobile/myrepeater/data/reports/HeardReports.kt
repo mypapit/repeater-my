@@ -32,8 +32,9 @@ class HeardReports(private val context: Context) {
     companion object {
         /**
          * Row ids change whenever the list is downloaded again, and one callsign can
-         * have several machines, so a repeater is known by callsign and frequency.
+         * have several machines, so a repeater is known by callsign, frequency and mode.
+         * Mode matters: 9M4RPJ is listed as both FM and DMR on one frequency.
          */
-        fun key(repeater: Repeater): String = "${repeater.callsign}|${repeater.downlinkMhz ?: "-"}"
+        fun key(repeater: Repeater): String = "${repeater.callsign}|${repeater.downlinkMhz ?: "-"}|${repeater.mode}"
     }
 }
