@@ -53,6 +53,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import net.mypapit.mobile.myrepeater.data.location.GeoPoint
 import net.mypapit.mobile.myrepeater.data.location.LocationSource
+import net.mypapit.mobile.myrepeater.data.reports.HeardReports
 import net.mypapit.mobile.myrepeater.data.settings.LocationMode
 import net.mypapit.mobile.myrepeater.data.sync.SyncState
 import net.mypapit.mobile.myrepeater.ui.LocalNavAnimatedVisibilityScope
@@ -278,6 +279,7 @@ private fun AppNavigation(
                 val all by viewModel.allRepeaters.collectAsStateWithLifecycle()
                 val position by viewModel.position.collectAsStateWithLifecycle()
                 val heading = viewModel.heading.collectAsStateWithLifecycle()
+                val heardAt by viewModel.heardAt.collectAsStateWithLifecycle()
                 val repeater = all.firstOrNull { it.id == id }
                 if (repeater != null) {
                     CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
@@ -285,6 +287,8 @@ private fun AppNavigation(
                         repeater = repeater,
                         position = position,
                         heading = { heading.value },
+                        heardAt = heardAt[HeardReports.key(repeater)],
+                        onHeardChange = { viewModel.setHeard(repeater, it) },
                         onBack = { navController.popBackStack() },
                         onShowOnMap = {
                             val lat = repeater.latitude

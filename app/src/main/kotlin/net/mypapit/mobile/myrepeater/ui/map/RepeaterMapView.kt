@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -30,6 +31,7 @@ import net.mypapit.mobile.myrepeater.data.aprs.AprsStation
 import net.mypapit.mobile.myrepeater.data.location.GeoPoint
 import net.mypapit.mobile.myrepeater.ui.sideInsets
 import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraUpdate
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
@@ -93,7 +95,6 @@ private const val COLOR_OUTLINE = "#121110"
 
 private const val TAP_SLOP_PX = 24f
 private const val STYLE_TIMEOUT_MS = 4_000L
-private const val USER_ZOOM = 8.5
 private const val FOCUS_ZOOM = 12.0
 private const val CLUSTER_MAX_ZOOM = 11
 
@@ -104,8 +105,10 @@ private const val CLUSTER_MAX_ZOOM = 11
  * so the pins still show, and the online style is retried when a connection returns.
  *
  * @param aprsStations stations from the experimental APRS layer; empty when it is off
- * @param focus where to centre the camera when the map first opens, if known
+ * @param centreOn the user's position while the camera should still move there, otherwise null;
+ *   the view then spans [MapZoom.OPENING_SPAN_KM] from top to bottom
  * @param savedCamera latitude, longitude and zoom to restore when coming back to the map
+ * @param onCameraSettled called once the camera has gone to a position or the user has taken over
  * @param flyTo a place to move the camera to now; [onFlown] is called once that has started
  */
 @Composable
@@ -113,11 +116,12 @@ fun RepeaterMapView(
     sites: List<MapSite>,
     aprsStations: List<AprsStation>,
     userPosition: GeoPoint?,
-    focus: GeoPoint?,
+    centreOn: GeoPoint?,
     savedCamera: DoubleArray?,
     flyTo: GeoPoint?,
     onFlown: () -> Unit,
     onCameraIdle: (DoubleArray) -> Unit,
+    onCameraSettled: () -> Unit,
     onSiteTapped: (MapSite?) -> Unit,
     onAprsTapped: (AprsStation) -> Unit,
     onBasemapUnavailable: (Boolean) -> Unit,
@@ -134,6 +138,7 @@ fun RepeaterMapView(
     val currentOnAprsTap by rememberUpdatedState(onAprsTapped)
     val currentOnUnavailable by rememberUpdatedState(onBasemapUnavailable)
     val currentOnCameraIdle by rememberUpdatedState(onCameraIdle)
+    val currentOnCameraSettled by rememberUpdatedState(onCameraSettled)
     val currentOnFlown by rememberUpdatedState(onFlown)
     val density = LocalDensity.current
     val margin = with(density) { 12.dp.roundToPx() }
@@ -152,13 +157,17 @@ fun RepeaterMapView(
             }
             ready.moveCamera(
                 savedCamera?.let { CameraUpdateFactory.newLatLngZoom(LatLng(it[0], it[1]), it[2]) }
-                    ?: initialCamera(focus),
+                    ?: wholeCountry(),
             )
             ready.addOnCameraIdleListener {
                 val camera = ready.cameraPosition
                 camera.target?.let { currentOnCameraIdle(doubleArrayOf(it.latitude, it.longitude, camera.zoom)) }
             }
+            ready.addOnCameraMoveStartedListener { reason ->
+                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) currentOnCameraSettled()
+            }
             ready.addOnMapClickListener { tapped ->
+                currentOnCameraSettled()
                 handleTap(ready, tapped, currentSites, currentOnTap, currentAprs, currentOnAprsTap)
                 true
             }
@@ -205,10 +214,23 @@ fun RepeaterMapView(
         onDispose { connectivity?.unregisterNetworkCallback(callback) }
     }
 
+    // The zoom depends on how tall the map is, so wait until it has been laid out.
+    var heightPx by remember { mutableIntStateOf(0) }
+    LaunchedEffect(map, heightPx, centreOn, flyTo) {
+        val ready = map ?: return@LaunchedEffect
+        val target = centreOn ?: return@LaunchedEffect
+        if (heightPx == 0 || flyTo != null) return@LaunchedEffect
+        val heightDp = heightPx / density.density.toDouble()
+        val zoom = MapZoom.forVerticalSpan(MapZoom.OPENING_SPAN_KM, target.latitude, heightDp)
+        ready.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(target.latitude, target.longitude), zoom))
+        currentOnCameraSettled()
+    }
+
     LaunchedEffect(map, flyTo) {
         val ready = map ?: return@LaunchedEffect
         val target = flyTo ?: return@LaunchedEffect
         ready.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(target.latitude, target.longitude), FOCUS_ZOOM))
+        currentOnCameraSettled()
         currentOnFlown()
     }
 
@@ -230,7 +252,7 @@ fun RepeaterMapView(
         )
     }
 
-    AndroidView(factory = { mapView }, modifier = modifier)
+    AndroidView(factory = { mapView }, modifier = modifier.onSizeChanged { heightPx = it.height })
 }
 
 private fun createMapView(context: Context): MapView {
@@ -240,20 +262,18 @@ private fun createMapView(context: Context): MapView {
     return MapView(context, options)
 }
 
-private fun initialCamera(focus: GeoPoint?) =
-    if (focus != null) {
-        CameraUpdateFactory.newLatLngZoom(LatLng(focus.latitude, focus.longitude), USER_ZOOM)
-    } else {
-        val sw = MapSites.MALAYSIA_SOUTH_WEST
-        val ne = MapSites.MALAYSIA_NORTH_EAST
-        CameraUpdateFactory.newLatLngBounds(
-            LatLngBounds.Builder()
-                .include(LatLng(sw.latitude, sw.longitude))
-                .include(LatLng(ne.latitude, ne.longitude))
-                .build(),
-            48,
-        )
-    }
+/** All of Malaysia: what the map shows until a position is known. */
+private fun wholeCountry(): CameraUpdate {
+    val sw = MapSites.MALAYSIA_SOUTH_WEST
+    val ne = MapSites.MALAYSIA_NORTH_EAST
+    return CameraUpdateFactory.newLatLngBounds(
+        LatLngBounds.Builder()
+            .include(LatLng(sw.latitude, sw.longitude))
+            .include(LatLng(ne.latitude, ne.longitude))
+            .build(),
+        48,
+    )
+}
 
 /**
  * @param withClusterCounts draw the number on each cluster. The digits need glyphs from the tile

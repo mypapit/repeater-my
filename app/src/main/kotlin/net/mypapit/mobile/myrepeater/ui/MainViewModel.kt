@@ -31,6 +31,7 @@ import net.mypapit.mobile.myrepeater.data.db.Repeater
 import net.mypapit.mobile.myrepeater.data.location.CompassSource
 import net.mypapit.mobile.myrepeater.data.location.GeoPoint
 import net.mypapit.mobile.myrepeater.data.location.PresetLocation
+import net.mypapit.mobile.myrepeater.data.reports.HeardReports
 import net.mypapit.mobile.myrepeater.data.settings.LocationMode
 import net.mypapit.mobile.myrepeater.data.settings.Settings
 import net.mypapit.mobile.myrepeater.data.sync.SyncPolicy
@@ -104,6 +105,10 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
     /** Every repeater, unfiltered: what the map and the detail screen read. */
     val allRepeaters: StateFlow<List<Repeater>> = container.database.repeaterDao().observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+
+    /** When each repeater was last marked as heard, by [HeardReports.key]. */
+    val heardAt: StateFlow<Map<String, Long>> = container.heardReports.heardAt
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyMap())
 
     private val _filter = MutableStateFlow(RepeaterFilter())
     val filter: StateFlow<RepeaterFilter> = _filter.asStateFlow()
@@ -205,6 +210,14 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         syncJob = viewModelScope.launch {
             container.syncPrefs.setLastAttempt(System.currentTimeMillis())
             container.syncRepository.sync().collect { _syncState.value = it }
+        }
+    }
+
+    /** Marks [repeater] as heard now, or takes the mark back. */
+    fun setHeard(repeater: Repeater, heard: Boolean) {
+        viewModelScope.launch {
+            if (heard) container.heardReports.mark(repeater, System.currentTimeMillis())
+            else container.heardReports.clear(repeater)
         }
     }
 

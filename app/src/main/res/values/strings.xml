@@ -30,6 +30,14 @@
     <string name="detail_last_reviewed">Last reviewed</string>
     <string name="detail_source">Source</string>
     <string name="detail_notes">Notes</string>
+    <string name="detail_share">Share repeater</string>
+    <string name="detail_heard_title">Heard today?</string>
+    <string name="detail_heard_never">Tap the thumbs up when you hear this repeater on air.</string>
+    <string name="detail_heard_at">You heard it %1$s</string>
+    <string name="detail_heard_note">Saved on this phone only. Other users don\'t see it.</string>
+    <string name="detail_heard_button">Heard today</string>
+    <string name="detail_heard_undo">Heard today · tap to undo</string>
+    <string name="detail_heard_send">E-mail this report</string>
     <string name="detail_report_short">Report</string>
     <string name="detail_report_title">Report correction</string>
     <string name="detail_report_body">Spot a wrong frequency, tone, status, or location? Send a correction by e-mail.</string>
