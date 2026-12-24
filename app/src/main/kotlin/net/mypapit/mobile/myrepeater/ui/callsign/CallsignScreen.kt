@@ -5,9 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
@@ -21,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +34,8 @@ import net.mypapit.mobile.myrepeater.R
 import net.mypapit.mobile.myrepeater.data.db.CallsignRecord
 import net.mypapit.mobile.myrepeater.ui.DateFormats
 import net.mypapit.mobile.myrepeater.ui.list.SearchField
+import net.mypapit.mobile.myrepeater.ui.screenInsets
+import net.mypapit.mobile.myrepeater.ui.sideInsets
 
 /** Look up a Malaysian amateur callsign or its holder. Searches run on the device only. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -40,9 +46,10 @@ fun CallsignScreen(
     onQueryChange: (String) -> Unit,
 ) {
     Scaffold(
+        contentWindowInsets = screenInsets,
         topBar = {
             // Opaque, so results scroll underneath the search field rather than showing through.
-            Column(Modifier.background(MaterialTheme.colorScheme.background)) {
+            Column(Modifier.background(MaterialTheme.colorScheme.background).windowInsetsPadding(sideInsets)) {
                 TopAppBar(title = { Text(stringResource(R.string.callsign_title)) })
                 SearchField(
                     value = query,
@@ -53,12 +60,13 @@ fun CallsignScreen(
             }
         },
     ) { padding ->
+        val direction = LocalLayoutDirection.current
         val today = remember { LocalDate.now() }
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
+                start = padding.calculateStartPadding(direction) + 16.dp,
+                end = padding.calculateEndPadding(direction) + 16.dp,
                 top = padding.calculateTopPadding() + 8.dp,
                 bottom = padding.calculateBottomPadding() + 16.dp,
             ),

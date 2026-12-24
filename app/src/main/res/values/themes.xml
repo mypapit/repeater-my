@@ -3,9 +3,18 @@
     <color name="window_background">#121110</color>
     <color name="launcher_background">#1A1816</color>
 
-    <style name="Theme.RepeaterMY" parent="android:Theme.Material.NoActionBar">
+    <!-- What every Android version needs. The app is dark-only, so bar icons are always light. -->
+    <style name="Base.Theme.RepeaterMY" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
+    </style>
+
+    <!-- Android 10. Later versions are in values-v30 and values-v35. -->
+    <style name="Theme.RepeaterMY" parent="Base.Theme.RepeaterMY">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 </resources>

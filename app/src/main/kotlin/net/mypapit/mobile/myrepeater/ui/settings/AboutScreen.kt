@@ -31,7 +31,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import net.mypapit.mobile.myrepeater.BuildConfig
 import net.mypapit.mobile.myrepeater.R
+import net.mypapit.mobile.myrepeater.ui.screenInsets
 import net.mypapit.mobile.myrepeater.ui.theme.AppLogo
+import net.mypapit.mobile.myrepeater.ui.topBarInsets
 
 private const val GITHUB_URL = "https://github.com/mypapit/repeater-my"
 private const val LICENCE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
@@ -45,8 +47,10 @@ fun AboutScreen(onBack: () -> Unit) {
     val open = { url: String -> runCatching { uriHandler.openUri(url) }.let { } }
 
     Scaffold(
+        contentWindowInsets = screenInsets,
         topBar = {
             TopAppBar(
+                windowInsets = topBarInsets,
                 title = { Text(stringResource(R.string.about_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

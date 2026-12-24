@@ -8,12 +8,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -41,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -56,6 +60,8 @@ import net.mypapit.mobile.myrepeater.data.location.Geo
 import net.mypapit.mobile.myrepeater.data.settings.LocationMode
 import net.mypapit.mobile.myrepeater.ui.UserPosition
 import net.mypapit.mobile.myrepeater.ui.repeaterContainer
+import net.mypapit.mobile.myrepeater.ui.screenInsets
+import net.mypapit.mobile.myrepeater.ui.sideInsets
 import net.mypapit.mobile.myrepeater.ui.theme.OffAirRed
 import net.mypapit.mobile.myrepeater.ui.theme.OnAirGreen
 
@@ -88,9 +94,15 @@ fun RepeaterListScreen(
     val compassShown = onDevice && hasHeading
 
     Scaffold(
+        contentWindowInsets = screenInsets,
         topBar = {
             // Opaque and fixed, so list rows scroll underneath it rather than showing through.
-            Column(Modifier.background(MaterialTheme.colorScheme.background).padding(bottom = 8.dp)) {
+            Column(
+                Modifier
+                    .background(MaterialTheme.colorScheme.background)
+                    .windowInsetsPadding(sideInsets)
+                    .padding(bottom = 8.dp),
+            ) {
                 TopAppBar(
                     title = {
                         Column {
@@ -117,11 +129,12 @@ fun RepeaterListScreen(
             }
         },
     ) { padding ->
+        val direction = LocalLayoutDirection.current
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 12.dp,
-                end = 12.dp,
+                start = padding.calculateStartPadding(direction) + 12.dp,
+                end = padding.calculateEndPadding(direction) + 12.dp,
                 top = padding.calculateTopPadding() + 8.dp,
                 bottom = padding.calculateBottomPadding() + 16.dp,
             ),

@@ -5,10 +5,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings as SystemSettings
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -20,8 +18,10 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -63,6 +64,7 @@ import net.mypapit.mobile.myrepeater.ui.list.RepeaterFilter
 import net.mypapit.mobile.myrepeater.ui.list.RepeaterListScreen
 import net.mypapit.mobile.myrepeater.ui.map.MapScreen
 import net.mypapit.mobile.myrepeater.ui.onboarding.OnboardingScreen
+import net.mypapit.mobile.myrepeater.ui.screenInsets
 import net.mypapit.mobile.myrepeater.ui.settings.AboutScreen
 import net.mypapit.mobile.myrepeater.ui.settings.PresetPickerScreen
 import net.mypapit.mobile.myrepeater.ui.settings.SettingsScreen
@@ -92,12 +94,11 @@ private object Routes {
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val transparent = android.graphics.Color.TRANSPARENT
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(transparent),
-            navigationBarStyle = SystemBarStyle.dark(transparent),
-        )
         super.onCreate(savedInstanceState)
+        // Edge to edge without androidx.activity's enableEdgeToEdge(), which still calls the
+        // bar colour setters that Android 15 deprecated and Google Play warns about. The theme
+        // makes the bars transparent on Android 14 and older; newer versions always do.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
 
         val container = (application as RepeaterApp).container
         setContent {
@@ -180,7 +181,7 @@ private fun AppNavigation(
         bottomBar = {
             // Only the top-level screens carry the bar; detail and settings screens are full-height.
             if (route == null || route in Routes.TOP_LEVEL) {
-                NavigationBar {
+                NavigationBar(windowInsets = screenInsets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)) {
                     NavigationBarItem(
                         selected = route == null || route == Routes.LIST,
                         onClick = { openTab(Routes.LIST) },

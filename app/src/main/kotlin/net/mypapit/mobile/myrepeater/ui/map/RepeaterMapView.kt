@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -27,6 +28,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
 import net.mypapit.mobile.myrepeater.data.aprs.AprsStation
 import net.mypapit.mobile.myrepeater.data.location.GeoPoint
+import net.mypapit.mobile.myrepeater.ui.sideInsets
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -133,7 +135,9 @@ fun RepeaterMapView(
     val currentOnUnavailable by rememberUpdatedState(onBasemapUnavailable)
     val currentOnCameraIdle by rememberUpdatedState(onCameraIdle)
     val currentOnFlown by rememberUpdatedState(onFlown)
-    val margin = with(LocalDensity.current) { 12.dp.roundToPx() }
+    val density = LocalDensity.current
+    val margin = with(density) { 12.dp.roundToPx() }
+    val leftInset = sideInsets.getLeft(density, LocalLayoutDirection.current)
 
     MapLifecycle(mapView)
 
@@ -145,7 +149,6 @@ fun RepeaterMapView(
                 isTiltGesturesEnabled = false
                 isLogoEnabled = false
                 attributionGravity = Gravity.BOTTOM or Gravity.START
-                setAttributionMargins(margin, margin, margin, margin)
             }
             ready.moveCamera(
                 savedCamera?.let { CameraUpdateFactory.newLatLngZoom(LatLng(it[0], it[1]), it[2]) }
@@ -161,6 +164,11 @@ fun RepeaterMapView(
             }
         }
         onDispose { }
+    }
+
+    // The map fills the window, but its credit must stay clear of the bars and the cutout.
+    LaunchedEffect(map, margin, leftInset) {
+        map?.uiSettings?.setAttributionMargins(margin + leftInset, margin, margin, margin)
     }
 
     // Try the online style (served from the tile cache when offline). If it has not

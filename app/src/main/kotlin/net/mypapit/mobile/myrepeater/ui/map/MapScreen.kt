@@ -19,8 +19,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -60,10 +60,12 @@ import net.mypapit.mobile.myrepeater.data.settings.LocationMode
 import net.mypapit.mobile.myrepeater.ui.DateFormats
 import net.mypapit.mobile.myrepeater.ui.UserPosition
 import net.mypapit.mobile.myrepeater.ui.list.RepeaterFormat
+import net.mypapit.mobile.myrepeater.ui.sideInsets
 import net.mypapit.mobile.myrepeater.ui.theme.AprsPink
 import net.mypapit.mobile.myrepeater.ui.theme.MixedBandPurple
 import net.mypapit.mobile.myrepeater.ui.theme.SignalOrange
 import net.mypapit.mobile.myrepeater.ui.theme.SkyBlue
+import net.mypapit.mobile.myrepeater.ui.topBarInsets
 
 /** How long a site card takes to slide up or away. */
 private const val CARD_MS = 160
@@ -122,7 +124,7 @@ fun MapScreen(
         )
 
         Column(
-            modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(12.dp),
+            modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(topBarInsets).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Legend(showAprs = aprs != null)
@@ -143,7 +145,7 @@ fun MapScreen(
 
         AnimatedVisibility(
             visible = selected != null,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(sideInsets),
             enter = slideInVertically(tween(CARD_MS)) { it } + fadeIn(tween(CARD_MS)),
             exit = slideOutVertically(tween(CARD_MS)) { it } + fadeOut(tween(CARD_MS)),
         ) {
@@ -155,7 +157,7 @@ fun MapScreen(
 
         AnimatedVisibility(
             visible = selectedStation != null,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(sideInsets),
             enter = slideInVertically(tween(CARD_MS)) { it } + fadeIn(tween(CARD_MS)),
             exit = slideOutVertically(tween(CARD_MS)) { it } + fadeOut(tween(CARD_MS)),
         ) {
