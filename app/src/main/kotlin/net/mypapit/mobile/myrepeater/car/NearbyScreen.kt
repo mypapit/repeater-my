@@ -17,15 +17,16 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.sample
@@ -36,7 +37,9 @@ import net.mypapit.mobile.myrepeater.data.db.RepeaterStatus
 import net.mypapit.mobile.myrepeater.data.location.GeoPoint
 import net.mypapit.mobile.myrepeater.data.location.LocationFix
 import net.mypapit.mobile.myrepeater.data.location.LocationSource
+import net.mypapit.mobile.myrepeater.data.location.PresetLocation
 import net.mypapit.mobile.myrepeater.data.settings.LocationMode
+import net.mypapit.mobile.myrepeater.data.sync.SyncState
 import net.mypapit.mobile.myrepeater.ui.list.RepeaterListItem
 
 /** Where the car screen measures from, or why it cannot. */
@@ -47,19 +50,28 @@ private sealed interface Origin {
     /** Allowed, and waiting for the first fix. */
     data object Waiting : Origin
 
+    /** Allowed, but no fix has come for a while. */
+    data object NoFix : Origin
+
     data class At(val fix: LocationFix, val placeName: String? = null) : Origin
 }
 
 private sealed interface CarState {
     data object Loading : CarState
-    data object NoData : CarState
+    data object Downloading : CarState
+    data object DownloadFailed : CarState
     data object NeedLocation : CarState
+    data object NoFix : CarState
     data class Ready(val view: DirectionView) : CarState
 }
 
 /**
- * The one screen of the car app: the five nearest repeaters in a list, with an
+ * The main screen of the car app: the five nearest repeaters in a list, with an
  * interactive map and compact direction HUD beside it.
+ *
+ * Everything it needs can be done in the car. It downloads the repeater list
+ * itself when there is none, and a driver who has not allowed location can pick
+ * a town on [PlacesScreen]. Only the permission itself is given on the phone.
  *
  * Location is read only while this screen is showing, and is used on the
  * device to order the list and aim the arrow. Nothing is sent anywhere.
@@ -73,6 +85,9 @@ class NearbyScreen(
 
     private val permission = MutableStateFlow(container.locationSource.hasPermission())
     private val focusRequest = MutableStateFlow(CarMemory.focusedRepeaterId)
+    private val chosenPlace = MutableStateFlow(CarMemory.place)
+    private val downloadFailed = MutableStateFlow(false)
+    private var downloadJob: Job? = null
     private val handler = Handler(Looper.getMainLooper())
     private val templates = NearbyTemplates(carContext)
     private val mapActions = CarMapActions(
@@ -113,18 +128,36 @@ class NearbyScreen(
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 permission.value = container.locationSource.hasPermission()
+                if (container.database.repeaterDao().count() == 0) download()
                 states().collect(::show)
             }
         }
     }
 
-    private fun states(): Flow<CarState> {
-        val dataReady = combine(
-            container.syncPrefs.lastSync,
-            container.database.repeaterDao().observeCount(),
-        ) { lastSync, count -> lastSync != null && count > 0 }
+    /** Fetches the public repeater list, the same download the phone app makes on its first start. */
+    private fun download() {
+        if (downloadJob?.isActive == true) return
+        downloadFailed.value = false
+        downloadJob = lifecycleScope.launch {
+            container.syncPrefs.setLastAttempt(System.currentTimeMillis())
+            container.syncRepository.sync().collect { if (it is SyncState.Failed) downloadFailed.value = true }
+        }
+    }
 
-        val origin: Flow<Origin> = combine(container.appSettings.settings, permission) { settings, granted ->
+    private fun states(): Flow<CarState> {
+        // Null once there are repeaters to show; the car needs nothing else from a download.
+        val missingData: Flow<CarState?> = combine(
+            container.database.repeaterDao().observeCount(),
+            downloadFailed,
+        ) { count, failed ->
+            when {
+                count > 0 -> null
+                failed -> CarState.DownloadFailed
+                else -> CarState.Downloading
+            }
+        }
+
+        val phoneOrigin: Flow<Origin> = combine(container.appSettings.settings, permission) { settings, granted ->
             Triple(settings.locationMode, settings.presetKey, granted)
         }.distinctUntilChanged().flatMapLatest { (mode, presetKey, granted) ->
             when {
@@ -133,26 +166,38 @@ class NearbyScreen(
                         ?.let { Origin.At(LocationFix(it.point), it.name) }
                         ?: Origin.Unavailable,
                 )
-                granted -> flow {
-                    emit(Origin.Waiting)
-                    emitAll(container.locationSource.fixes().map { Origin.At(it) })
+                granted -> channelFlow {
+                    send(Origin.Waiting)
+                    val giveUp = launch {
+                        delay(FIX_WAIT_MS)
+                        send(Origin.NoFix)
+                    }
+                    container.locationSource.fixes().collect {
+                        giveUp.cancel()
+                        send(Origin.At(it))
+                    }
                 }
                 else -> flowOf(Origin.Unavailable)
             }
         }
 
+        // A place chosen in the car comes before the phone app's own setting, which it leaves alone.
+        val origin: Flow<Origin> = chosenPlace.flatMapLatest { place ->
+            if (place == null) phoneOrigin else flowOf(Origin.At(LocationFix(place.point), CarPlaces.label(place)))
+        }
+
         return combine(
-            dataReady,
+            missingData,
             container.database.repeaterDao().observeAll(),
             origin,
             carCompass(),
             focusRequest,
-        ) { ready, repeaters, where, compass, focus ->
-            when {
-                !ready -> CarState.NoData
-                where is Origin.Unavailable -> CarState.NeedLocation
-                where is Origin.At -> CarState.Ready(view(repeaters, where, compass, focus))
-                else -> CarState.Loading
+        ) { missing, repeaters, where, compass, focus ->
+            missing ?: when (where) {
+                Origin.Unavailable -> CarState.NeedLocation
+                Origin.Waiting -> CarState.Loading
+                Origin.NoFix -> CarState.NoFix
+                is Origin.At -> CarState.Ready(view(repeaters, where, compass, focus))
             }
         }
     }
@@ -236,12 +281,17 @@ class NearbyScreen(
 
     override fun onGetTemplate(): Template = when (val current = state) {
         CarState.Loading -> loading(withMapControls = false)
-        CarState.NoData -> templates.noData().also { sentTitles = null }
-        CarState.NeedLocation -> templates.needLocation {
-            carContext.requestPermissions(LocationSource.PERMISSIONS.toList()) { _, _ ->
-                permission.value = container.locationSource.hasPermission()
-            }
-        }.also { sentTitles = null }
+        CarState.Downloading -> templates.downloading().also { sentTitles = null }
+        CarState.DownloadFailed -> templates.downloadFailed(onRetry = ::download).also { sentTitles = null }
+        CarState.NeedLocation -> templates.needLocation(
+            onAllow = {
+                carContext.requestPermissions(LocationSource.PERMISSIONS.toList()) { _, _ ->
+                    permission.value = container.locationSource.hasPermission()
+                }
+            },
+            onChoosePlace = ::choosePlace,
+        ).also { sentTitles = null }
+        CarState.NoFix -> templates.noFix(onChoosePlace = ::choosePlace).also { sentTitles = null }
         is CarState.Ready -> list(current.view)
     }
 
@@ -251,6 +301,10 @@ class NearbyScreen(
     }
 
     private fun list(view: DirectionView): Template {
+        if (view.items.isEmpty()) {
+            sentTitles = null
+            return templates.noneInRange(onChoosePlace = ::choosePlace, mapActions = mapActions)
+        }
         val titles = view.items.map { CarRowText.title(it.repeater) }
 
         // The car counts a list with different row titles as a new step, and allows only five
@@ -267,7 +321,22 @@ class NearbyScreen(
             focusedId = view.focusedId,
             onFocus = { id -> focusOn(id, fromMapTap = false) },
             mapActions = mapActions,
+            onChoosePlace = ::choosePlace,
         )
+    }
+
+    private fun choosePlace() {
+        val screen = PlacesScreen(carContext, container.presets, chosenPlace.value?.key) { place ->
+            CarMemory.place = place
+            CarMemory.focusedRepeaterId = null
+            focusRequest.value = null
+            chosenPlace.value = place
+            // Leave the old answer behind, and let the map follow to the new place.
+            state = CarState.Loading
+            lastShown = CarState.Loading
+            renderer.recenter()
+        }
+        screenManager.push(screen)
     }
 
     private fun focusOn(repeaterId: Long, fromMapTap: Boolean) {
@@ -280,11 +349,18 @@ class NearbyScreen(
 
     private companion object {
         const val COMPASS_SAMPLE_MS = 1_000L
+
+        /** Google allows ten seconds for content to load; after this the driver is offered a place instead. */
+        const val FIX_WAIT_MS = 7_000L
     }
 }
 
-/** Remembers the driver's choice for as long as the app's process lives, so reopening the app restores it. */
+/** Remembers the driver's choices for as long as the app's process lives, so reopening the app restores them. */
 internal object CarMemory {
     @Volatile
     var focusedRepeaterId: Long? = null
+
+    /** A place picked on the car screen, or null to go by the phone app's setting. */
+    @Volatile
+    var place: PresetLocation? = null
 }

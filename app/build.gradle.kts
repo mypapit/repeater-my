@@ -14,8 +14,8 @@ android {
         applicationId = "net.mypapit.mobile.myrepeater"
         minSdk = 29
         targetSdk = 37
-        versionCode = 301
-        versionName = "3.0.1"
+        versionCode = 302
+        versionName = "3.0.2"
     }
 
     // Release signing is read from keystore.properties, which is never committed.

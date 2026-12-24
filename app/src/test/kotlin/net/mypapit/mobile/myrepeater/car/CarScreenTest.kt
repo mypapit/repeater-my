@@ -12,10 +12,14 @@ import androidx.car.app.model.Row
 import androidx.car.app.navigation.model.MapWithContentTemplate
 import androidx.car.app.testing.TestCarContext
 import androidx.test.core.app.ApplicationProvider
+import net.mypapit.mobile.myrepeater.R
 import net.mypapit.mobile.myrepeater.data.db.Repeater
 import net.mypapit.mobile.myrepeater.data.db.RepeaterStatus
 import net.mypapit.mobile.myrepeater.data.location.GeoPoint
+import net.mypapit.mobile.myrepeater.data.location.PresetLocation
+import net.mypapit.mobile.myrepeater.data.location.PresetLocations
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -62,7 +66,7 @@ class CarScreenTest {
 
     @Test
     fun `the list is five rows beside a map, each with two short lines`() {
-        val list = content(templates.list(items, focusedId = 2, onFocus = {})) as ListTemplate
+        val list = content(templates.list(items, focusedId = 2, onFocus = {}, onChoosePlace = {})) as ListTemplate
         val rows = list.singleList!!.items.map { it as Row }
         assertEquals(5, rows.size)
         assertEquals("9M2RKK  147.980", rows[0].title.toString())
@@ -71,6 +75,7 @@ class CarScreenTest {
         assertEquals("−0.6", rows.first { it.title.toString().startsWith("9M2RGT") }.texts[0].toString())
         assertTrue(rows.all { it.onClickDelegate != null && it.image != null })
         assertEquals("Nearby repeaters", list.header!!.title.toString())
+        assertEquals(1, list.header!!.endHeaderActions.size)
     }
 
     @Test
@@ -120,21 +125,68 @@ class CarScreenTest {
     }
 
     @Test
-    fun `an empty list says nothing is in range`() {
-        val list = content(templates.list(emptyList(), null, {})) as ListTemplate
-        assertTrue(list.singleList!!.items.isEmpty())
-        assertEquals("No repeater within 100 km.", list.singleList!!.noItemsMessage.toString())
+    fun `with nothing in range the driver can choose a place`() {
+        var asked = false
+        val message = content(templates.noneInRange(onChoosePlace = { asked = true })) as MessageTemplate
+        assertEquals("No repeater within 100 km.", message.message.toString())
+        message.actions.single().onClickDelegate!!.sendClick(object : OnDoneCallback {})
+        assertTrue(asked)
     }
 
     @Test
-    fun `the other states build as the same kind of template`() {
+    fun `getting the repeater list never involves the phone`() {
         assertTrue((content(templates.loading()) as ListTemplate).isLoading)
-        val noData = content(templates.noData()) as MessageTemplate
-        assertTrue(noData.message.toString().contains("on your phone"))
-        val needLocation = content(templates.needLocation {}) as MessageTemplate
-        assertTrue(needLocation.message.toString().contains("only when it is safe"))
-        assertEquals(1, needLocation.actions.size)
-        assertTrue(needLocation.actions[0].onClickDelegate!!.isParkedOnly)
+        val downloading = content(templates.downloading()) as MessageTemplate
+        assertTrue(downloading.isLoading)
+
+        var retried = false
+        val failed = content(templates.downloadFailed { retried = true }) as MessageTemplate
+        val retry = failed.actions.single().onClickDelegate!!
+        assertFalse(retry.isParkedOnly)
+        retry.sendClick(object : OnDoneCallback {})
+        assertTrue(retried)
+    }
+
+    @Test
+    fun `asking for location works only when parked, and choosing a place always works`() {
+        val message = templates.needLocation(onAllow = {}, onChoosePlace = {}) as MessageTemplate
+        assertEquals(listOf("Allow on phone", "Choose a place"), message.actions.map { it.title.toString() })
+        assertTrue(message.actions[0].onClickDelegate!!.isParkedOnly)
+        assertFalse(message.actions[1].onClickDelegate!!.isParkedOnly)
+        assertFalse((content(templates.noFix {}) as MessageTemplate).actions.single().onClickDelegate!!.isParkedOnly)
+    }
+
+    /** Google's car app quality rule VI-1. The car showed about 50 characters of a message before cutting it off. */
+    @Test
+    fun `any car message about the phone opens with a warning to look only when safe`() {
+        val buttons = setOf("car_location_allow")
+        val messages = R.string::class.java.fields
+            .filter { it.name.startsWith("car_") && it.name !in buttons }
+            .associate { it.name to context.getString(it.getInt(null)) }
+        assertTrue(messages.isNotEmpty())
+        for ((name, text) in messages.filterValues { it.contains("phone", ignoreCase = true) }) {
+            assertTrue("$name: $text", text.take(50).contains("only look at your phone when it is safe", ignoreCase = true))
+        }
+    }
+
+    @Test
+    fun `the places fit one list and always leave a way back to the car's own position`() {
+        val presets = PresetLocations.load(context)
+        val all = CarPlaces.choose(presets, currentKey = null)
+        assertEquals(6, all.size)
+        assertEquals("Kuching", CarPlaces.label(all.last()))
+
+        var mine = false
+        var chosen: PresetLocation? = null
+        val others = CarPlaces.choose(presets, currentKey = all[0].key, limit = 5)
+        assertFalse(all[0] in others)
+        val list = templates.places(others, onMyLocation = { mine = true }, onPlace = { chosen = it }) as ListTemplate
+        val rows = list.singleList!!.items.map { it as Row }
+        assertEquals(6, rows.size)
+        rows[0].onClickDelegate!!.sendClick(object : OnDoneCallback {})
+        rows[1].onClickDelegate!!.sendClick(object : OnDoneCallback {})
+        assertTrue(mine)
+        assertEquals(others[0], chosen)
     }
 
     @Test

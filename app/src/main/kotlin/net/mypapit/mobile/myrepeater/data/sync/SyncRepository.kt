@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import net.mypapit.mobile.myrepeater.data.csv.CallsignCsvMapper
 import net.mypapit.mobile.myrepeater.data.csv.CsvFormatException
 import net.mypapit.mobile.myrepeater.data.csv.CsvParser
@@ -40,7 +42,8 @@ sealed interface SyncState {
  * Requests carry nothing about the user or device beyond a generic client name.
  * Each table is swapped inside one transaction after its file has been fully
  * downloaded and parsed, so a failed or interrupted sync leaves the previous
- * data in place.
+ * data in place. The phone and the car screen can both ask for a sync; the
+ * second waits for the first, then finds nothing new to download.
  */
 class SyncRepository(
     private val http: OkHttpClient,
@@ -49,15 +52,19 @@ class SyncRepository(
     private val cacheDir: File,
 ) {
 
+    private val oneAtATime = Mutex()
+
     fun sync(): Flow<SyncState> = flow {
-        try {
-            for (dataset in Dataset.entries) syncDataset(dataset)
-            prefs.setLastSync(System.currentTimeMillis())
-            emit(SyncState.Done)
-        } catch (e: CsvFormatException) {
-            emit(SyncState.Failed(SyncFailure.BAD_DATA))
-        } catch (e: IOException) {
-            emit(SyncState.Failed(SyncFailure.NETWORK))
+        oneAtATime.withLock {
+            try {
+                for (dataset in Dataset.entries) syncDataset(dataset)
+                prefs.setLastSync(System.currentTimeMillis())
+                emit(SyncState.Done)
+            } catch (e: CsvFormatException) {
+                emit(SyncState.Failed(SyncFailure.BAD_DATA))
+            } catch (e: IOException) {
+                emit(SyncState.Failed(SyncFailure.NETWORK))
+            }
         }
     }.conflate().flowOn(Dispatchers.IO)
 
