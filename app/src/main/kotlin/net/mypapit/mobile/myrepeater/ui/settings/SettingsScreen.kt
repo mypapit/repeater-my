@@ -42,8 +42,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -52,6 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlinx.coroutines.delay
 import net.mypapit.mobile.myrepeater.BuildConfig
 import net.mypapit.mobile.myrepeater.R
 import net.mypapit.mobile.myrepeater.data.location.PresetLocation
@@ -60,8 +61,9 @@ import net.mypapit.mobile.myrepeater.data.settings.LocationMode
 import net.mypapit.mobile.myrepeater.data.settings.Settings
 import net.mypapit.mobile.myrepeater.data.sync.SyncPolicy
 import net.mypapit.mobile.myrepeater.data.sync.SyncState
-import kotlinx.coroutines.delay
 import net.mypapit.mobile.myrepeater.ui.DateFormats
+import net.mypapit.mobile.myrepeater.ui.screenInsets
+import net.mypapit.mobile.myrepeater.ui.topBarInsets
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,8 +85,10 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit,
 ) {
     Scaffold(
+        contentWindowInsets = screenInsets,
         topBar = {
             TopAppBar(
+                windowInsets = topBarInsets,
                 title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = { BackButton(onBack) },
             )
@@ -263,8 +267,10 @@ fun PresetPickerScreen(
 ) {
     val byState = remember(presets) { presets.groupBy { it.state }.toSortedMap() }
     Scaffold(
+        contentWindowInsets = screenInsets,
         topBar = {
             TopAppBar(
+                windowInsets = topBarInsets,
                 title = { Text(stringResource(R.string.presets_title)) },
                 navigationIcon = { BackButton(onBack) },
             )

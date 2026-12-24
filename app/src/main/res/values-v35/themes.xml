@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 15 and newer: always edge to edge, and the bar colours are deprecated. -->
+    <style name="Theme.RepeaterMY" parent="Base.Theme.RepeaterMY">
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+    </style>
+</resources>

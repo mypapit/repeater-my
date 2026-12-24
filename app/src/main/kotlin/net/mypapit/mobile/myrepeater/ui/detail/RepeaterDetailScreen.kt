@@ -58,8 +58,10 @@ import net.mypapit.mobile.myrepeater.ui.DateFormats
 import net.mypapit.mobile.myrepeater.ui.UserPosition
 import net.mypapit.mobile.myrepeater.ui.list.RepeaterFormat
 import net.mypapit.mobile.myrepeater.ui.repeaterContainer
+import net.mypapit.mobile.myrepeater.ui.screenInsets
 import net.mypapit.mobile.myrepeater.ui.theme.OffAirRed
 import net.mypapit.mobile.myrepeater.ui.theme.OnAirGreen
+import net.mypapit.mobile.myrepeater.ui.topBarInsets
 
 /** Everything the source lists about one repeater, laid out for programming a radio. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,8 +75,10 @@ fun RepeaterDetailScreen(
 ) {
     Scaffold(
         modifier = Modifier.repeaterContainer(repeater.id, CardDefaults.shape),
+        contentWindowInsets = screenInsets,
         topBar = {
             TopAppBar(
+                windowInsets = topBarInsets,
                 title = { Text(repeater.callsign) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
