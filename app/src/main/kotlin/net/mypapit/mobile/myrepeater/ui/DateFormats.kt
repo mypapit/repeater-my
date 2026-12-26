@@ -51,6 +51,12 @@ object DateFormats {
     fun malaysiaDateTime(epochMillis: Long, use24Hour: Boolean): String =
         dateTime(epochMillis, MALAYSIA_TIME, use24Hour) + " MYT"
 
+    /** Whether two moments fall on the same calendar day in Malaysia. */
+    fun sameMalaysiaDay(a: Long, b: Long): Boolean = malaysiaDate(a) == malaysiaDate(b)
+
+    private fun malaysiaDate(epochMillis: Long): LocalDate =
+        Instant.ofEpochMilli(epochMillis).atZone(MALAYSIA_TIME).toLocalDate()
+
     /** Malaysia keeps UTC+8 all year, with no daylight saving. */
     private val MALAYSIA_TIME: ZoneId = ZoneOffset.ofHours(8)
 

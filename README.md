@@ -25,7 +25,8 @@ jungle trail as on the highway.
   where the listed positions are too coarse to point with.
 - **Map.** Every repeater with known coordinates on an OpenStreetMap-based
   map, colour-coded by band and clustered when zoomed out. Tap a pin for the
-  frequencies at that site.
+  frequencies at that site. It opens centred on you, showing 200 km from top
+  to bottom.
 - **Works offline.** The repeater list is stored on the phone after the first
   start. Map areas you have already viewed stay available, and a built-in
   outline of Malaysia is shown when no map tiles are.
@@ -33,6 +34,9 @@ jungle trail as on the highway.
   frequency, and narrow the list by band, state or on-air status.
 - **Repeater details.** Listen and transmit frequencies, offset, tone, mode,
   club, status and source notes, laid out for programming a radio.
+- **Heard today.** Give a repeater a thumbs up when you hear it. The mark stays
+  on your phone, and you can e-mail it as a report.
+- **Share.** Send a repeater's details to any app on the phone.
 - **Callsign lookup.** Search the Malaysian amateur callsign directory by
   callsign or holder name.
 - **No location? No problem.** Pick a place from a list covering every state

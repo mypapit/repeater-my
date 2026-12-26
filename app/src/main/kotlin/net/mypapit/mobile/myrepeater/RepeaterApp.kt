@@ -9,6 +9,7 @@ import net.mypapit.mobile.myrepeater.data.location.CompassSource
 import net.mypapit.mobile.myrepeater.data.location.LocationSource
 import net.mypapit.mobile.myrepeater.data.location.PresetLocation
 import net.mypapit.mobile.myrepeater.data.location.PresetLocations
+import net.mypapit.mobile.myrepeater.data.reports.HeardReports
 import net.mypapit.mobile.myrepeater.data.settings.AppSettings
 import net.mypapit.mobile.myrepeater.data.sync.SyncPrefs
 import net.mypapit.mobile.myrepeater.data.sync.SyncRepository
@@ -23,6 +24,7 @@ class AppContainer(context: Context) {
     val database: AppDatabase = AppDatabase.create(context)
     val syncPrefs = SyncPrefs(context)
     val appSettings = AppSettings(context)
+    val heardReports = HeardReports(context)
     val locationSource = LocationSource(context)
     val compassSource = CompassSource(context)
     val presets: List<PresetLocation> by lazy { PresetLocations.load(context) }

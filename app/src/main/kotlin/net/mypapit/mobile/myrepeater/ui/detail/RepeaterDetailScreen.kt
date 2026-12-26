@@ -1,6 +1,7 @@
 package net.mypapit.mobile.myrepeater.ui.detail
 
 import android.content.Context
+import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,6 +33,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -70,6 +75,8 @@ fun RepeaterDetailScreen(
     repeater: Repeater,
     position: UserPosition?,
     heading: () -> Float?,
+    heardAt: Long?,
+    onHeardChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     onShowOnMap: () -> Unit,
 ) {
@@ -88,7 +95,10 @@ fun RepeaterDetailScreen(
                         )
                     }
                 },
-                actions = { ReportButton(repeater) },
+                actions = {
+                    ShareButton(repeater)
+                    ReportButton(repeater)
+                },
             )
         },
     ) { padding ->
@@ -101,6 +111,7 @@ fun RepeaterDetailScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             FrequencyCard(repeater)
+            HeardCard(repeater, heardAt, onHeardChange)
             LocationCard(repeater, position, onShowOnMap)
             DirectionCard(repeater, position, heading)
             AboutCard(repeater)
@@ -116,9 +127,70 @@ fun RepeaterDetailScreen(
 }
 
 private fun openCorrectionEmail(context: Context, repeater: Repeater) {
-    if (!CorrectionEmail.open(context, repeater)) {
-        Toast.makeText(context, R.string.detail_report_no_app, Toast.LENGTH_LONG).show()
+    if (!CorrectionEmail.open(context, repeater)) showNoEmailApp(context)
+}
+
+private fun showNoEmailApp(context: Context) {
+    Toast.makeText(context, R.string.detail_report_no_app, Toast.LENGTH_LONG).show()
+}
+
+@Composable
+private fun ShareButton(repeater: Repeater) {
+    val context = LocalContext.current
+    IconButton(onClick = { ShareRepeater.open(context, repeater) }) {
+        Icon(Icons.Default.Share, contentDescription = stringResource(R.string.detail_share))
     }
+}
+
+/**
+ * The thumbs-up for a repeater heard on air today. The mark stays on this phone;
+ * telling the maintainer is a separate step, an e-mail the user sends.
+ */
+@Composable
+private fun HeardCard(repeater: Repeater, heardAt: Long?, onHeardChange: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val heardToday = heardAt != null && DateFormats.sameMalaysiaDay(heardAt, System.currentTimeMillis())
+    DetailCard(stringResource(R.string.detail_heard_title)) {
+        Text(
+            text = if (heardAt == null) {
+                stringResource(R.string.detail_heard_never)
+            } else {
+                stringResource(
+                    R.string.detail_heard_at,
+                    DateFormats.malaysiaDateTime(heardAt, DateFormat.is24HourFormat(context)),
+                )
+            },
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            text = stringResource(R.string.detail_heard_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(12.dp))
+        if (heardAt != null && heardToday) {
+            Button(
+                onClick = {
+                    if (!CorrectionEmail.openHeard(context, repeater, heardAt)) showNoEmailApp(context)
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text(stringResource(R.string.detail_heard_send)) }
+            OutlinedButton(onClick = { onHeardChange(false) }, modifier = Modifier.fillMaxWidth()) {
+                ThumbUpLabel(R.string.detail_heard_undo)
+            }
+        } else {
+            FilledTonalButton(onClick = { onHeardChange(true) }, modifier = Modifier.fillMaxWidth()) {
+                ThumbUpLabel(R.string.detail_heard_button)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThumbUpLabel(label: Int) {
+    Icon(Icons.Default.ThumbUp, contentDescription = null, modifier = Modifier.size(18.dp))
+    Spacer(Modifier.width(8.dp))
+    Text(stringResource(label))
 }
 
 /**

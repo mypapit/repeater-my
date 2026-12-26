@@ -91,8 +91,9 @@ fun MapScreen(
     var lastStation by remember { mutableStateOf<AprsStation?>(null) }
     LaunchedEffect(selectedStation) { if (selectedStation != null) lastStation = selectedStation }
     LaunchedEffect(aprs) { if (aprs == null) selectedStation = null }
-    // Centre on wherever the user was when the map first opened; later moves do not yank the camera.
-    val focus = remember { position?.point }
+    // Centre on the user once, as soon as their position is known, which can be after the map
+    // opens. From then on, or once the user moves the map themselves, the camera is left alone.
+    var cameraSettled by rememberSaveable { mutableStateOf(false) }
     var savedCamera by rememberSaveable { mutableStateOf<DoubleArray?>(null) }
 
     // "Show on map" from a repeater: select its site; the map view moves the camera.
@@ -106,11 +107,12 @@ fun MapScreen(
             sites = sites,
             aprsStations = aprs?.stations.orEmpty(),
             userPosition = position?.takeIf { it.source == LocationMode.DEVICE }?.point,
-            focus = focus,
+            centreOn = position?.point?.takeIf { !cameraSettled },
             savedCamera = savedCamera,
             flyTo = focusRequest,
             onFlown = onFocusHandled,
             onCameraIdle = { savedCamera = it },
+            onCameraSettled = { cameraSettled = true },
             onSiteTapped = {
                 selectedId = it?.id
                 selectedStation = null
