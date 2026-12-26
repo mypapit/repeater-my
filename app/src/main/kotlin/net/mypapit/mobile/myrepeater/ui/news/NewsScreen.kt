@@ -108,16 +108,7 @@ private fun NewsCard(item: NewsItem) {
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (item.title.isNotEmpty()) Text(item.title, style = MaterialTheme.typography.titleMedium)
-            if (item.publishedAt != null) {
-                val use24Hour = DateFormat.is24HourFormat(LocalContext.current)
-                Text(
-                    text = remember(item.publishedAt, use24Hour) {
-                        DateFormats.malaysiaDateTime(item.publishedAt, use24Hour)
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            if (item.publishedAt != null) NewsDate(item.publishedAt)
             if (body.isNotEmpty()) {
                 Text(
                     text = body,
@@ -138,6 +129,16 @@ private fun NewsCard(item: NewsItem) {
 }
 
 @Composable
+internal fun NewsDate(publishedAt: Long) {
+    val use24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    Text(
+        text = remember(publishedAt, use24Hour) { DateFormats.malaysiaDateTime(publishedAt, use24Hour) },
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
 private fun Note(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
@@ -145,5 +146,5 @@ private fun Note(text: String) {
 private const val SUMMARY_LINES = 8
 
 /** Feed text is usually HTML. Pictures are not downloaded, so their placeholder is dropped. */
-private fun plainText(html: String): String =
+internal fun plainText(html: String): String =
     HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_COMPACT).toString().replace("\uFFFC", "").trim()

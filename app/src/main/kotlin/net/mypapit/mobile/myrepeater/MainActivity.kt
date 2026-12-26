@@ -64,6 +64,7 @@ import net.mypapit.mobile.myrepeater.ui.detail.RepeaterDetailScreen
 import net.mypapit.mobile.myrepeater.ui.list.RepeaterFilter
 import net.mypapit.mobile.myrepeater.ui.list.RepeaterListScreen
 import net.mypapit.mobile.myrepeater.ui.map.MapScreen
+import net.mypapit.mobile.myrepeater.ui.news.NewsPopup
 import net.mypapit.mobile.myrepeater.ui.news.NewsScreen
 import net.mypapit.mobile.myrepeater.ui.onboarding.OnboardingScreen
 import net.mypapit.mobile.myrepeater.ui.screenInsets
@@ -120,6 +121,7 @@ class MainActivity : ComponentActivity() {
                 // The user may have changed the permission in system settings while away.
                 LifecycleResumeEffect(Unit) {
                     viewModel.refreshLocationPermission()
+                    viewModel.checkNews()
                     onPauseOrDispose { }
                 }
 
@@ -178,6 +180,21 @@ private fun AppNavigation(
         }
     }
     val openRepeater = { id: Long -> navController.navigate(Routes.repeater(id)) { launchSingleTop = true } }
+
+    val openNews = { navController.navigate(Routes.NEWS) { launchSingleTop = true } }
+
+    // Only over the main tabs, so it never covers a repeater's details or the News screen itself.
+    val newsPopup by viewModel.newsPopup.collectAsStateWithLifecycle()
+    newsPopup?.takeIf { route in Routes.TOP_LEVEL }?.let { item ->
+        NewsPopup(
+            item = item,
+            onClose = { viewModel.markNewsRead(item) },
+            onOpenNews = {
+                viewModel.markNewsRead(item)
+                openNews()
+            },
+        )
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -249,7 +266,7 @@ private fun AppNavigation(
                     onFilterChange = viewModel::setFilter,
                     onOpenRepeater = openRepeater,
                     newsUnread = newsUnread,
-                    onOpenNews = { navController.navigate(Routes.NEWS) { launchSingleTop = true } },
+                    onOpenNews = openNews,
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
                 )
                 }

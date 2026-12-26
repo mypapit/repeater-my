@@ -51,6 +51,7 @@
     <string name="news_empty">No news yet.</string>
     <string name="news_failed">Couldn\'t load the news.</string>
     <string name="news_stale">Couldn\'t check for new posts. Showing the last saved copy.</string>
+    <string name="news_all">All news</string>
     <string name="news_read_more">Read more</string>
 
     <!-- Callsign lookup -->

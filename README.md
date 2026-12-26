@@ -37,8 +37,8 @@ jungle trail as on the highway.
 - **Heard today.** Give a repeater a thumbs up when you hear it. The mark stays
   on your phone, and you can e-mail it as a report.
 - **Share.** Send a repeater's details to any app on the phone.
-- **News.** Posts from the developer, read from an RSS feed. A dot on the bell
-  marks posts you have not opened yet.
+- **News.** Posts from the developer, read from an RSS feed. The
+  newest one pops up once when it arrives; a dot on the bell marks unread posts.
 - **Callsign lookup.** Search the Malaysian amateur callsign directory by
   callsign or holder name.
 - **No location? No problem.** Pick a place from a list covering every state
