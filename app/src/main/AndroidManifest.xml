@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Used only to download the public repeater and callsign CSV files. -->
+    <!-- Used only to download public data: the repeater and callsign lists, news, APRS stations and map tiles. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Lets the map retry its background when a connection comes back. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

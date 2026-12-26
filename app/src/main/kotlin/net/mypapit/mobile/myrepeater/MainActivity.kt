@@ -64,6 +64,7 @@ import net.mypapit.mobile.myrepeater.ui.detail.RepeaterDetailScreen
 import net.mypapit.mobile.myrepeater.ui.list.RepeaterFilter
 import net.mypapit.mobile.myrepeater.ui.list.RepeaterListScreen
 import net.mypapit.mobile.myrepeater.ui.map.MapScreen
+import net.mypapit.mobile.myrepeater.ui.news.NewsScreen
 import net.mypapit.mobile.myrepeater.ui.onboarding.OnboardingScreen
 import net.mypapit.mobile.myrepeater.ui.screenInsets
 import net.mypapit.mobile.myrepeater.ui.settings.AboutScreen
@@ -86,6 +87,7 @@ private object Routes {
     const val MAP = "map"
     const val CALLSIGNS = "callsigns"
     const val ABOUT = "about"
+    const val NEWS = "news"
     const val REPEATER = "repeater/{id}"
     val TOP_LEVEL = setOf(LIST, MAP, CALLSIGNS)
 
@@ -230,6 +232,7 @@ private fun AppNavigation(
                 val filter by viewModel.filter.collectAsStateWithLifecycle()
                 val position by viewModel.position.collectAsStateWithLifecycle()
                 val heading = viewModel.heading.collectAsStateWithLifecycle()
+                val newsUnread by viewModel.newsUnread.collectAsStateWithLifecycle()
                 CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
                 RepeaterListScreen(
                     items = items,
@@ -245,6 +248,8 @@ private fun AppNavigation(
                     onDismissNotice = viewModel::dismissListNotice,
                     onFilterChange = viewModel::setFilter,
                     onOpenRepeater = openRepeater,
+                    newsUnread = newsUnread,
+                    onOpenNews = { navController.navigate(Routes.NEWS) { launchSingleTop = true } },
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } },
                 )
                 }
@@ -325,6 +330,16 @@ private fun AppNavigation(
                     onAprsChange = viewModel::setAprsEnabled,
                     onCarMapZoomChange = viewModel::setCarMapZoom,
                     onOpenAbout = { navController.navigate(Routes.ABOUT) { launchSingleTop = true } },
+                )
+            }
+            composable(Routes.NEWS) {
+                val news by viewModel.news.collectAsStateWithLifecycle()
+                NewsScreen(
+                    state = news,
+                    onOpen = viewModel::loadNews,
+                    onSeen = viewModel::markNewsSeen,
+                    onRetry = viewModel::loadNews,
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable(Routes.ABOUT) {

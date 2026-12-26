@@ -41,6 +41,7 @@ import net.mypapit.mobile.myrepeater.ui.callsign.CallsignSearchState
 import net.mypapit.mobile.myrepeater.ui.list.RepeaterFilter
 import net.mypapit.mobile.myrepeater.ui.list.RepeaterListItem
 import net.mypapit.mobile.myrepeater.ui.list.RepeaterSorter
+import net.mypapit.mobile.myrepeater.ui.news.NewsState
 
 /** Where distances are measured from, and whether that is the phone itself or a chosen place. */
 data class UserPosition(val point: GeoPoint, val source: LocationMode, val placeName: String? = null)
@@ -164,6 +165,16 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
+    private val _news = MutableStateFlow(NewsState())
+
+    /** Posts from the developer's feed. */
+    val news: StateFlow<NewsState> = _news.asStateFlow()
+
+    /** True while the feed holds a post the user has not had on screen yet. */
+    val newsUnread: StateFlow<Boolean> = combine(_news, container.seenNews.ids) { news, seen ->
+        news.items.any { it.id !in seen }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
+
     private val _mapFocus = MutableStateFlow<GeoPoint?>(null)
 
     /** A place the map should jump to and select, set by "Show on map". */
@@ -184,6 +195,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(0), null)
 
     private var syncJob: Job? = null
+    private var newsJob: Job? = null
 
     init {
         // On start the server is asked only when there is nothing saved, or the copy is over a week old.
@@ -192,6 +204,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
             val saved = prefs.lastSync.first().takeIf { container.database.repeaterDao().count() > 0 }
             if (SyncPolicy.autoDue(saved, prefs.lastAttempt.first(), System.currentTimeMillis())) startSync()
         }
+        loadNews()
     }
 
     /**
@@ -211,6 +224,22 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
             container.syncPrefs.setLastAttempt(System.currentTimeMillis())
             container.syncRepository.sync().collect { _syncState.value = it }
         }
+    }
+
+    /** Shows the saved posts at once, then asks the server if that copy is over six hours old. */
+    fun loadNews() {
+        if (newsJob?.isActive == true) return
+        newsJob = viewModelScope.launch {
+            val repository = container.newsRepository
+            _news.value = NewsState(items = repository.saved().orEmpty(), loading = true)
+            val loaded = repository.load()
+            _news.value = NewsState(items = loaded.items, failed = loaded.failed)
+        }
+    }
+
+    fun markNewsSeen() {
+        val items = _news.value.items
+        viewModelScope.launch { container.seenNews.set(items) }
     }
 
     /** Marks [repeater] as heard now, or takes the mark back. */
