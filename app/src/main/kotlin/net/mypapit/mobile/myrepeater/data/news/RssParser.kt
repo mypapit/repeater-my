@@ -18,7 +18,7 @@ import javax.xml.parsers.SAXParserFactory
  * @param id stays the same between downloads, so a post is counted as new only once
  * @param link web page of the post, http or https only, or null when it has none
  * @param publishedAt epoch millis, or null when the feed gives no readable date
- * @param html the post's text, which may hold HTML; empty when there is only a title
+ * @param html the post's whole text, which may hold HTML; empty when there is only a title
  */
 data class NewsItem(
     val id: String,
@@ -139,7 +139,7 @@ object RssParser {
 
         private fun buildItem(): NewsItem? {
             val title = field("title")
-            val html = field("description") ?: field(FULL_TEXT)
+            val html = field(FULL_TEXT) ?: field("description")
             if (title == null && html == null) return null
             val guid = field("guid")
             val link = webLink(field("link")) ?: webLink(guid.takeIf { guidIsLink })
