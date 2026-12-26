@@ -49,8 +49,8 @@ class RssParserTest {
     }
 
     @Test
-    fun `the full text is used when there is no description`() {
-        val item = parse("<item><title>A</title><content:encoded>Full</content:encoded></item>").single()
+    fun `the full text is used rather than a description`() {
+        val item = parse("<item><title>A</title><description>Short</description><content:encoded>Full</content:encoded></item>").single()
         assertEquals("Full", item.html)
     }
 

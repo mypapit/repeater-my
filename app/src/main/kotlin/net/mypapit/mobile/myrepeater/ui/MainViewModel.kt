@@ -1,5 +1,6 @@
 package net.mypapit.mobile.myrepeater.ui
 
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,8 @@ import net.mypapit.mobile.myrepeater.data.db.Repeater
 import net.mypapit.mobile.myrepeater.data.location.CompassSource
 import net.mypapit.mobile.myrepeater.data.location.GeoPoint
 import net.mypapit.mobile.myrepeater.data.location.PresetLocation
+import net.mypapit.mobile.myrepeater.data.news.NewsItem
+import net.mypapit.mobile.myrepeater.data.news.UnreadNews
 import net.mypapit.mobile.myrepeater.data.reports.HeardReports
 import net.mypapit.mobile.myrepeater.data.settings.LocationMode
 import net.mypapit.mobile.myrepeater.data.settings.Settings
@@ -175,6 +178,11 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
         news.items.any { it.id !in seen }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
 
+    /** The newest post while it is unread, to be shown once as a popup. */
+    val newsPopup: StateFlow<NewsItem?> = combine(_news, container.seenNews.ids) { news, seen ->
+        UnreadNews.popup(news.items, seen)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+
     private val _mapFocus = MutableStateFlow<GeoPoint?>(null)
 
     /** A place the map should jump to and select, set by "Show on map". */
@@ -196,6 +204,7 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
 
     private var syncJob: Job? = null
     private var newsJob: Job? = null
+    private var newsCheckedAt: Long? = null
 
     init {
         // On start the server is asked only when there is nothing saved, or the copy is over a week old.
@@ -204,7 +213,6 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
             val saved = prefs.lastSync.first().takeIf { container.database.repeaterDao().count() > 0 }
             if (SyncPolicy.autoDue(saved, prefs.lastAttempt.first(), System.currentTimeMillis())) startSync()
         }
-        loadNews()
     }
 
     /**
@@ -235,6 +243,22 @@ class MainViewModel(private val container: AppContainer) : ViewModel() {
             val loaded = repository.load()
             _news.value = NewsState(items = loaded.items, failed = loaded.failed)
         }
+    }
+
+    /**
+     * Call whenever the app comes to the foreground, so that an app left open for days still
+     * notices new posts. Switching back and forth does not repeat a check made minutes ago.
+     */
+    fun checkNews() {
+        val now = SystemClock.elapsedRealtime()
+        if (newsCheckedAt?.let { now - it < SyncPolicy.RETRY_COOLDOWN_MS } == true) return
+        newsCheckedAt = now
+        loadNews()
+    }
+
+    fun markNewsRead(item: NewsItem) {
+        val items = _news.value.items
+        viewModelScope.launch { container.seenNews.add(item, items) }
     }
 
     fun markNewsSeen() {

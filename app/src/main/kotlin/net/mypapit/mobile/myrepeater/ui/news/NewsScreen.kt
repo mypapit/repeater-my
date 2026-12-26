@@ -32,7 +32,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.text.HtmlCompat
 import net.mypapit.mobile.myrepeater.R
@@ -48,7 +47,7 @@ data class NewsState(
     val failed: Boolean = false,
 )
 
-/** Posts from the developer, newest first. Full posts open in the browser. */
+/** Posts from the developer, newest first, each with its whole text. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewsScreen(state: NewsState, onOpen: () -> Unit, onSeen: () -> Unit, onRetry: () -> Unit, onBack: () -> Unit) {
@@ -108,29 +107,15 @@ private fun NewsCard(item: NewsItem) {
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (item.title.isNotEmpty()) Text(item.title, style = MaterialTheme.typography.titleMedium)
-            if (item.publishedAt != null) {
-                val use24Hour = DateFormat.is24HourFormat(LocalContext.current)
-                Text(
-                    text = remember(item.publishedAt, use24Hour) {
-                        DateFormats.malaysiaDateTime(item.publishedAt, use24Hour)
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            if (item.publishedAt != null) NewsDate(item.publishedAt)
             if (body.isNotEmpty()) {
-                Text(
-                    text = body,
-                    style = MaterialTheme.typography.bodyMedium,
-                    // Without a page to open, the whole text has to be readable here.
-                    maxLines = if (item.link != null) SUMMARY_LINES else Int.MAX_VALUE,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                // Always in full: the feed's text is the post itself, not a teaser for the link.
+                Text(body, style = MaterialTheme.typography.bodyMedium)
             }
             if (item.link != null) {
                 // A phone with no browser throws here; there is nothing useful to do about it.
                 TextButton(onClick = { runCatching { uriHandler.openUri(item.link) } }) {
-                    Text(stringResource(R.string.news_read_more))
+                    Text(stringResource(R.string.news_open_link))
                 }
             }
         }
@@ -138,12 +123,20 @@ private fun NewsCard(item: NewsItem) {
 }
 
 @Composable
+internal fun NewsDate(publishedAt: Long) {
+    val use24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    Text(
+        text = remember(publishedAt, use24Hour) { DateFormats.malaysiaDateTime(publishedAt, use24Hour) },
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
 private fun Note(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-private const val SUMMARY_LINES = 8
-
 /** Feed text is usually HTML. Pictures are not downloaded, so their placeholder is dropped. */
-private fun plainText(html: String): String =
+internal fun plainText(html: String): String =
     HtmlCompat.fromHtml(html, HtmlCompat.FROM_HTML_MODE_COMPACT).toString().replace("\uFFFC", "").trim()

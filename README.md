@@ -16,6 +16,8 @@ jungle trail as on the highway.
   <img src="screenshots/02-nearest.png" alt="Nearest repeaters with compass arrows" width="200">
   <img src="screenshots/03-map.png" alt="Map with repeater pins and your position" width="200">
   <img src="screenshots/04-detail.png" alt="Repeater detail with compass" width="200">
+  <img src="screenshots/05-news-popup.png" alt="Popup with the newest post from the developer" width="200">
+  <img src="screenshots/06-news.png" alt="News screen" width="200">
 </p>
 
 ## Features
@@ -37,8 +39,8 @@ jungle trail as on the highway.
 - **Heard today.** Give a repeater a thumbs up when you hear it. The mark stays
   on your phone, and you can e-mail it as a report.
 - **Share.** Send a repeater's details to any app on the phone.
-- **News.** Posts from the developer, read from an RSS feed. A dot on the bell
-  marks posts you have not opened yet.
+- **News.** Posts from the developer, read from an RSS feed. The
+  newest one pops up once when it arrives; a dot on the bell marks unread posts.
 - **Callsign lookup.** Search the Malaysian amateur callsign directory by
   callsign or holder name.
 - **No location? No problem.** Pick a place from a list covering every state
