@@ -22,7 +22,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -86,6 +89,8 @@ fun RepeaterListScreen(
     onDismissNotice: () -> Unit,
     onFilterChange: (RepeaterFilter) -> Unit,
     onOpenRepeater: (Long) -> Unit,
+    newsUnread: Boolean,
+    onOpenNews: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val onDevice = position?.source == LocationMode.DEVICE
@@ -119,6 +124,16 @@ fun RepeaterListScreen(
                         }
                     },
                     actions = {
+                        IconButton(onClick = onOpenNews) {
+                            BadgedBox(badge = { if (newsUnread) Badge() }) {
+                                Icon(
+                                    Icons.Default.Notifications,
+                                    contentDescription = stringResource(
+                                        if (newsUnread) R.string.action_news_unread else R.string.action_news,
+                                    ),
+                                )
+                            }
+                        }
                         IconButton(onClick = onOpenSettings) {
                             Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.action_settings))
                         }

@@ -3,6 +3,8 @@
     <string name="app_name">Repeater.MY</string>
     <string name="action_back">Back</string>
     <string name="action_settings">Settings</string>
+    <string name="action_news">News</string>
+    <string name="action_news_unread">News, new posts</string>
     <string name="action_close">Close</string>
     <string name="action_clear">Clear</string>
     <string name="nav_repeaters">Repeaters</string>
@@ -43,6 +45,13 @@
     <string name="detail_report_body">Spot a wrong frequency, tone, status, or location? Send a correction by e-mail.</string>
     <string name="detail_report_button">Report Correction</string>
     <string name="detail_report_no_app">No e-mail app found on this phone.</string>
+
+    <!-- Developer news -->
+    <string name="news_title">News</string>
+    <string name="news_empty">No news yet.</string>
+    <string name="news_failed">Couldn\'t load the news.</string>
+    <string name="news_stale">Couldn\'t check for new posts. Showing the last saved copy.</string>
+    <string name="news_read_more">Read more</string>
 
     <!-- Callsign lookup -->
     <string name="callsign_title">Callsign lookup</string>
@@ -89,7 +98,7 @@
     <string name="onboarding_location_alternative">Prefer not to? You can pick your area by hand in Settings.</string>
     <string name="onboarding_permissions_title">What the app uses</string>
     <string name="onboarding_permissions_internet_title">Internet</string>
-    <string name="onboarding_permissions_internet_body">Downloads the public repeater and callsign lists, map tiles, and (if enabled) the APRS station list.</string>
+    <string name="onboarding_permissions_internet_body">Downloads the public repeater and callsign lists, news from the developer, map tiles, and (if enabled) the APRS station list.</string>
     <string name="onboarding_permissions_location_title">Location (optional)</string>
     <string name="onboarding_permissions_location_body">Sorts repeaters by distance and aims the compass.</string>
     <string name="onboarding_permissions_privacy_title">Your privacy</string>
@@ -182,7 +191,7 @@
     <string name="settings_car_zoom_wide">Wide</string>
     <string name="settings_car_zoom_custom">Zoom %1$.1f</string>
     <string name="settings_privacy_section">Privacy</string>
-    <string name="settings_privacy_body">Repeater.MY has no account, ads or analytics. It connects to the internet only to download the public repeater and callsign lists, map tiles, and (if you switch it on) the APRS station list. Your location is used on this phone to sort the list and is never sent anywhere.</string>
+    <string name="settings_privacy_body">Repeater.MY has no account, ads or analytics. It connects to the internet only to download the public repeater and callsign lists, news from the developer, map tiles, and (if you switch it on) the APRS station list. Your location is used on this phone to sort the list and is never sent anywhere.</string>
     <string name="settings_about_version">Version %1$s</string>
     <string name="presets_title">Choose a place</string>
     <string name="settings_about_summary">Version %1$s · copyright, licence and source code</string>
