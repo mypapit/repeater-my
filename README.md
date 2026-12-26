@@ -16,6 +16,8 @@ jungle trail as on the highway.
   <img src="screenshots/02-nearest.png" alt="Nearest repeaters with compass arrows" width="200">
   <img src="screenshots/03-map.png" alt="Map with repeater pins and your position" width="200">
   <img src="screenshots/04-detail.png" alt="Repeater detail with compass" width="200">
+  <img src="screenshots/05-news-popup.png" alt="Popup with the newest post from the developer" width="200">
+  <img src="screenshots/06-news.png" alt="News screen" width="200">
 </p>
 
 ## Features
