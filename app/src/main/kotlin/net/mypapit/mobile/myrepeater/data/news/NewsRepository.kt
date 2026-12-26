@@ -7,6 +7,8 @@ import okhttp3.Request
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
  * @param items newest first; empty when nothing could be loaded or the feed has no posts
@@ -79,7 +81,7 @@ class NewsRepository(
             val items = RssParser.parse(bytes)
             val temp = File(file.parentFile, file.name + ".tmp")
             temp.writeBytes(bytes)
-            if (!temp.renameTo(file)) throw IOException("Could not save news")
+            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
             file.setLastModified(now())
             return items
         }
