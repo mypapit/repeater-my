@@ -115,7 +115,7 @@ private fun NewsCard(item: NewsItem) {
             if (item.link != null) {
                 // A phone with no browser throws here; there is nothing useful to do about it.
                 TextButton(onClick = { runCatching { uriHandler.openUri(item.link) } }) {
-                    Text(stringResource(R.string.news_read_more))
+                    Text(stringResource(R.string.news_open_link))
                 }
             }
         }
